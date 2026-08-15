@@ -50,7 +50,6 @@ func (s *Service) ByPaper(ticketID string) []PaperUse {
 				row.Name = paper.Name
 			}
 			seen[draw.PaperCode] = map[string]struct{}{}
-			rows[draw.PaperCode] = row
 		}
 		row.Draws++
 		row.Sheets += draw.Sheets
@@ -61,6 +60,7 @@ func (s *Service) ByPaper(ticketID string) []PaperUse {
 			seen[draw.PaperCode][draw.TicketID] = struct{}{}
 			row.Tickets++
 		}
+		rows[draw.PaperCode] = row
 	}
 
 	out := make([]PaperUse, 0, len(rows))
@@ -94,10 +94,10 @@ func (s *Service) ByStep(ticketID string) []StepUse {
 		row, ok := rows[draw.Step]
 		if !ok {
 			row = StepUse{Step: draw.Step, StepLabel: model.StepLabel(draw.Step)}
-			rows[draw.Step] = row
 		}
 		row.Draws++
 		row.Sheets += draw.Sheets
+		rows[draw.Step] = row
 	}
 
 	out := make([]StepUse, 0, len(rows))
