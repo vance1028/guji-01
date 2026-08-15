@@ -3,6 +3,10 @@
 // The store room wants two views of the same draws: one line per kind of paper,
 // and one line per step of the run. Both are built by walking the draws once and
 // accumulating into a map keyed by paper code or step.
+//
+// A map value of struct type is not addressable, so an accumulator has to be
+// read out, changed, and written back under the same key. Reading it out and
+// changing the copy without writing it back leaves the map untouched.
 package ledger
 
 import (
@@ -50,7 +54,6 @@ func (s *Service) ByPaper(ticketID string) []PaperUse {
 				row.Name = paper.Name
 			}
 			seen[draw.PaperCode] = map[string]struct{}{}
-			rows[draw.PaperCode] = row
 		}
 		row.Draws++
 		row.Sheets += draw.Sheets
@@ -61,6 +64,9 @@ func (s *Service) ByPaper(ticketID string) []PaperUse {
 			seen[draw.PaperCode][draw.TicketID] = struct{}{}
 			row.Tickets++
 		}
+		// The map holds values, not pointers, so the changed copy has to go back
+		// under the same key or none of the counting above sticks.
+		rows[draw.PaperCode] = row
 	}
 
 	out := make([]PaperUse, 0, len(rows))
@@ -94,10 +100,10 @@ func (s *Service) ByStep(ticketID string) []StepUse {
 		row, ok := rows[draw.Step]
 		if !ok {
 			row = StepUse{Step: draw.Step, StepLabel: model.StepLabel(draw.Step)}
-			rows[draw.Step] = row
 		}
 		row.Draws++
 		row.Sheets += draw.Sheets
+		rows[draw.Step] = row
 	}
 
 	out := make([]StepUse, 0, len(rows))
